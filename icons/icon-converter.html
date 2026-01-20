@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG to PNG Converter</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 40px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: #4a9eff;
+      margin-bottom: 30px;
+    }
+
+    .preview-container {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .icon-preview {
+      background: #242424;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .icon-preview h3 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      color: #999;
+    }
+
+    .icon-preview canvas {
+      background: #fff;
+      border-radius: 4px;
+      margin-bottom: 15px;
+    }
+
+    .download-btn {
+      background: #4a9eff;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .download-btn:hover {
+      background: #3a8eef;
+    }
+
+    .instructions {
+      background: #242424;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #4a9eff;
+    }
+
+    .instructions h2 {
+      margin-top: 0;
+      color: #4a9eff;
+    }
+
+    .instructions ol {
+      margin: 15px 0;
+      padding-left: 25px;
+    }
+
+    .instructions li {
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <h1>Extension Icon Generator</h1>
+
+  <div class="preview-container">
+    <div class="icon-preview">
+      <h3>16x16 (Toolbar Icon)</h3>
+      <canvas id="icon16" width="16" height="16"></canvas>
+      <br>
+      <button class="download-btn" onclick="downloadIcon('icon16', 16)">Download icon16.png</button>
+    </div>
+
+    <div class="icon-preview">
+      <h3>48x48 (Extension Page)</h3>
+      <canvas id="icon48" width="48" height="48"></canvas>
+      <br>
+      <button class="download-btn" onclick="downloadIcon('icon48', 48)">Download icon48.png</button>
+    </div>
+
+    <div class="icon-preview">
+      <h3>128x128 (Web Store)</h3>
+      <canvas id="icon128" width="128" height="128"></canvas>
+      <br>
+      <button class="download-btn" onclick="downloadIcon('icon128', 128)">Download icon128.png</button>
+    </div>
+  </div>
+
+  <div class="instructions">
+    <h2>Instructions</h2>
+    <ol>
+      <li>Click each "Download" button to save the PNG files</li>
+      <li>Save all three files in the <code>icons/</code> folder</li>
+      <li>Make sure the filenames are exactly: <code>icon16.png</code>, <code>icon48.png</code>, <code>icon128.png</code></li>
+      <li>Reload your extension in Chrome</li>
+      <li>Done! Your extension will now have icons</li>
+    </ol>
+  </div>
+
+  <script>
+    // SVG content
+    const svgContent = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+        <!-- Background Circle -->
+        <circle cx="64" cy="64" r="60" fill="#4a9eff"/>
+
+        <!-- Subtitle Lines Icon -->
+        <g fill="#ffffff">
+          <!-- Top subtitle line -->
+          <rect x="24" y="45" width="80" height="8" rx="4"/>
+
+          <!-- Bottom subtitle line -->
+          <rect x="32" y="65" width="64" height="8" rx="4"/>
+
+          <!-- Play button overlay -->
+          <circle cx="64" cy="64" r="24" fill="#2a7ed9" opacity="0.3"/>
+          <path d="M 58 52 L 58 76 L 76 64 Z" fill="#ffffff"/>
+        </g>
+
+        <!-- Border -->
+        <circle cx="64" cy="64" r="60" fill="none" stroke="#2a7ed9" stroke-width="4"/>
+      </svg>
+    `;
+
+    // Render icon on canvas
+    function renderIcon(canvasId, size) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+
+      const img = new Image();
+      const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+
+      img.onload = function() {
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+      };
+
+      img.src = url;
+    }
+
+    // Download icon
+    function downloadIcon(canvasId, size) {
+      const canvas = document.getElementById(canvasId);
+      const link = document.createElement('a');
+      link.download = `icon${size}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Render all icons on page load
+    window.onload = function() {
+      renderIcon('icon16', 16);
+      renderIcon('icon48', 48);
+      renderIcon('icon128', 128);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Background Circle -->
+  <circle cx="64" cy="64" r="60" fill="#4a9eff"/>
+
+  <!-- Subtitle Lines Icon -->
+  <g fill="#ffffff">
+    <!-- Top subtitle line -->
+    <rect x="24" y="45" width="80" height="8" rx="4"/>
+
+    <!-- Bottom subtitle line -->
+    <rect x="32" y="65" width="64" height="8" rx="4"/>
+
+    <!-- Play button overlay -->
+    <circle cx="64" cy="64" r="24" fill="#2a7ed9" opacity="0.3"/>
+    <path d="M 58 52 L 58 76 L 76 64 Z" fill="#ffffff"/>
+  </g>
+
+  <!-- Border -->
+  <circle cx="64" cy="64" r="60" fill="none" stroke="#2a7ed9" stroke-width="4"/>
+</svg>

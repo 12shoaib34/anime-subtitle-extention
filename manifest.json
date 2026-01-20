@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Roman Urdu Subtitle Injector",
+  "version": "1.0.0",
+  "description": "Inject custom subtitles into anime streaming websites",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "https://*.9anime.to/*",
+    "https://*.aniwatch.to/*",
+    "https://*.hianime.to/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": ["content.js"],
+      "css": ["modal.css"],
+      "run_at": "document_end",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "Open Subtitle Injector"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "modal.html",
+        "modal.css",
+        "modal.js",
+        "subtitle-parser.js",
+        "subtitle-injector.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}
