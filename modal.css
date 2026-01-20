@@ -205,10 +205,17 @@
 }
 
 .injection-mode h4 {
-  margin: 0 0 20px 0;
+  margin: 0 0 15px 0;
   font-size: 16px;
   font-weight: 600;
   color: #fff;
+}
+
+.injection-desc {
+  margin: 0 0 20px 0;
+  color: #999;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .mode-options {
@@ -337,7 +344,7 @@
   transform: translateX(-50%);
   max-width: 90%;
   padding: 10px 20px;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.5);
   color: #ffffff;
   font-size: 24px;
   font-weight: 600;
@@ -355,4 +362,388 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   display: none;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Settings Icon */
+.subtitle-settings-icon {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 40px;
+  height: 40px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 999998;
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+}
+
+.subtitle-settings-icon:hover {
+  background: rgba(0, 0, 0, 0.9);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: rotate(45deg);
+}
+
+/* Subtitle Controls Section */
+.subtitle-controls {
+  background: #242424;
+  border-radius: 8px;
+  padding: 25px;
+  margin-bottom: 20px;
+}
+
+.subtitle-controls h4 {
+  margin: 0 0 20px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.control-buttons {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.control-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggle-btn {
+  background: #4a9eff;
+  color: #fff;
+}
+
+.toggle-btn:hover {
+  background: #3a8eef;
+}
+
+.remove-btn {
+  background: #e74747;
+  color: #fff;
+}
+
+.remove-btn:hover {
+  background: #d73737;
+}
+
+.btn-icon {
+  font-size: 16px;
+}
+
+.subtitle-info {
+  background: #1a1a1a;
+  border-radius: 6px;
+  padding: 15px;
+}
+
+.subtitle-info p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #ccc;
+}
+
+.subtitle-info strong {
+  color: #fff;
+  margin-right: 8px;
+}
+
+.subtitle-info span {
+  color: #4a9eff;
+}
+
+.subtitle-note {
+  margin: 15px 0 0 0;
+  padding: 12px;
+  background: rgba(46, 204, 113, 0.1);
+  border-left: 3px solid #2ecc71;
+  border-radius: 4px;
+  color: #ccc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Mobile Responsive Styles */
+@media screen and (max-width: 768px) {
+  .modal-container {
+    width: 95%;
+    height: 95%;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+  }
+
+  .modal-header {
+    padding: 15px 20px;
+  }
+
+  .modal-header h2 {
+    font-size: 18px;
+  }
+
+  .close-btn {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .modal-body {
+    flex-direction: column;
+  }
+
+  .sidebar-menu {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #333;
+    padding: 10px 0;
+  }
+
+  .sidebar-menu ul {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .menu-item {
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 15px;
+    min-width: 80px;
+    text-align: center;
+    border-left: none;
+  }
+
+  .menu-item.active {
+    border-left: none;
+    border-bottom: 3px solid #4a9eff;
+  }
+
+  .menu-item span {
+    font-size: 12px;
+  }
+
+  .menu-icon {
+    font-size: 20px;
+  }
+
+  .badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .content-area {
+    padding: 20px 15px;
+  }
+
+  .content-section h3 {
+    font-size: 20px;
+  }
+
+  .section-description {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .upload-container {
+    padding: 30px 20px;
+  }
+
+  .upload-btn {
+    padding: 10px 24px;
+    font-size: 14px;
+  }
+
+  .file-name {
+    font-size: 13px;
+  }
+
+  .injection-mode {
+    padding: 20px 15px;
+  }
+
+  .injection-mode h4 {
+    font-size: 15px;
+  }
+
+  .injection-desc {
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+
+  .mode-options {
+    gap: 10px;
+  }
+
+  .radio-option {
+    padding: 12px;
+  }
+
+  .option-content strong {
+    font-size: 13px;
+  }
+
+  .option-content small {
+    font-size: 11px;
+  }
+
+  .inject-btn {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .status-message {
+    font-size: 13px;
+    padding: 12px;
+  }
+
+  .custom-subtitle-overlay {
+    font-size: 18px;
+    padding: 8px 16px;
+    bottom: 40px;
+    max-width: 95%;
+  }
+
+  .subtitle-settings-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    top: 12px;
+    right: 12px;
+  }
+
+  .subtitle-controls {
+    padding: 20px 15px;
+  }
+
+  .subtitle-controls h4 {
+    font-size: 15px;
+  }
+
+  .control-buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .control-btn {
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+
+  .subtitle-info {
+    padding: 12px;
+  }
+
+  .subtitle-info p {
+    font-size: 13px;
+  }
+
+  .subtitle-note {
+    font-size: 13px;
+    padding: 10px;
+    margin-top: 12px;
+  }
+}
+
+/* Extra Small Mobile Devices */
+@media screen and (max-width: 480px) {
+  .modal-header h2 {
+    font-size: 16px;
+  }
+
+  .modal-body {
+    font-size: 13px;
+  }
+
+  .content-area {
+    padding: 15px 10px;
+  }
+
+  .content-section h3 {
+    font-size: 18px;
+  }
+
+  .upload-container {
+    padding: 25px 15px;
+  }
+
+  .injection-mode {
+    padding: 15px 10px;
+  }
+
+  .injection-desc {
+    font-size: 12px;
+    margin-bottom: 15px;
+  }
+
+  .mode-options {
+    gap: 8px;
+  }
+
+  .radio-option {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .option-content strong {
+    font-size: 12px;
+  }
+
+  .option-content small {
+    font-size: 10px;
+  }
+
+  .custom-subtitle-overlay {
+    font-size: 16px;
+    padding: 6px 12px;
+    bottom: 30px;
+  }
+
+  .subtitle-settings-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+    top: 10px;
+    right: 10px;
+  }
+
+  .subtitle-controls {
+    padding: 15px 10px;
+  }
+
+  .control-btn {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .subtitle-info p {
+    font-size: 12px;
+  }
+
+  .subtitle-note {
+    font-size: 12px;
+    padding: 8px;
+    margin-top: 10px;
+  }
 }

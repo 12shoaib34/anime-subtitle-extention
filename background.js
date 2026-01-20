@@ -10,6 +10,63 @@ chrome.action.onClicked.addListener((tab) => {
 
 // Listen for messages from content scripts
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  // Handle toggleModal from iframe - forward to top frame
+  if (request.action === 'toggleModal') {
+    const tabId = sender.tab.id;
+    console.log('[Background] Forwarding toggleModal to top frame');
+
+    // Send to top frame (frameId: 0)
+    chrome.tabs.sendMessage(
+      tabId,
+      { action: 'toggleModal' },
+      { frameId: 0 },
+      (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('[Background] Error sending to top frame:', chrome.runtime.lastError.message);
+          sendResponse({ success: false });
+        } else {
+          console.log('[Background] Modal toggle sent to top frame');
+          sendResponse({ success: true });
+        }
+      }
+    );
+
+    return true; // Keep channel open for async response
+  }
+
+  // Broadcast control actions (hide/show/remove) to all frames
+  if (request.action === 'broadcastControlToFrames') {
+    const tabId = sender.tab.id;
+    const controlAction = request.controlAction;
+
+    console.log('[Background] Broadcasting control action:', controlAction);
+
+    chrome.webNavigation.getAllFrames({ tabId: tabId }, (frames) => {
+      if (chrome.runtime.lastError) {
+        console.error('[Background] Error getting frames:', chrome.runtime.lastError);
+        sendResponse({ success: false });
+        return;
+      }
+
+      frames.forEach(frame => {
+        chrome.tabs.sendMessage(
+          tabId,
+          { action: controlAction },
+          { frameId: frame.frameId },
+          (response) => {
+            if (!chrome.runtime.lastError && response && response.success) {
+              console.log('[Background] Control action', controlAction, 'executed in frame:', frame.frameId);
+            }
+          }
+        );
+      });
+
+      sendResponse({ success: true });
+    });
+
+    return true;
+  }
+
   if (request.action === 'broadcastToAllFrames') {
     // Broadcast subtitle injection to all frames
     const tabId = sender.tab.id;

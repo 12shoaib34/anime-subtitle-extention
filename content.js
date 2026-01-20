@@ -131,6 +131,9 @@ class SubtitleInjector {
     this.customOverlay = null;
     this.subtitleData = null;
     this.updateInterval = null;
+    this.settingsIcon = null;
+    this.isSubtitleActive = false;
+    this.currentMode = null;
   }
 
   detectVideoElement() {
@@ -197,6 +200,12 @@ class SubtitleInjector {
       track.track.mode = 'showing';
     });
 
+    this.isSubtitleActive = true;
+    this.currentMode = 'track';
+
+    // Create settings icon
+    this.createSettingsIcon();
+
     return true;
   }
 
@@ -233,6 +242,11 @@ class SubtitleInjector {
     this.videoElement.parentElement.appendChild(overlay);
 
     this.customOverlay = overlay;
+    this.isSubtitleActive = true;
+    this.currentMode = 'custom';
+
+    // Create settings icon
+    this.createSettingsIcon();
 
     // Start syncing with video
     this.startSubtitleSync();
@@ -246,12 +260,16 @@ class SubtitleInjector {
     const updateSubtitle = () => {
       if (!this.videoElement || !this.customOverlay || !this.subtitleData) return;
 
+      // Don't update if subtitles are hidden
+      if (!this.isSubtitleActive) return;
+
       const currentTime = this.videoElement.currentTime;
       const currentSubtitle = this.findSubtitleAtTime(currentTime);
 
       if (currentSubtitle) {
         this.customOverlay.textContent = currentSubtitle.text;
         this.customOverlay.style.display = 'block';
+        this.customOverlay.style.visibility = 'visible';
       } else {
         this.customOverlay.style.display = 'none';
       }
@@ -292,12 +310,109 @@ class SubtitleInjector {
     this.subtitleData = null;
   }
 
+  createSettingsIcon() {
+    // Remove existing icon if any
+    if (this.settingsIcon) {
+      this.settingsIcon.remove();
+    }
+
+    const icon = document.createElement('div');
+    icon.id = 'subtitle-settings-icon';
+    icon.className = 'subtitle-settings-icon';
+    icon.innerHTML = '⚙️';
+    icon.title = 'Subtitle Settings';
+
+    // Add click handler
+    icon.addEventListener('click', () => {
+      console.log('[Subtitle Injector] Settings icon clicked');
+      console.log('[Subtitle Injector] Is top frame?', window === window.top);
+
+      // Send message to open modal
+      if (window === window.top) {
+        console.log('[Subtitle Injector] Toggling modal directly (top frame)');
+        toggleModal();
+      } else {
+        console.log('[Subtitle Injector] Sending toggleModal to background (iframe)');
+        chrome.runtime.sendMessage({ action: 'toggleModal' }, (response) => {
+          if (chrome.runtime.lastError) {
+            console.error('[Subtitle Injector] Error:', chrome.runtime.lastError);
+          } else {
+            console.log('[Subtitle Injector] Modal toggle response:', response);
+          }
+        });
+      }
+    });
+
+    // Insert into video parent
+    this.videoElement.parentElement.appendChild(icon);
+    this.settingsIcon = icon;
+
+    console.log('[Subtitle Injector] Settings icon created in frame:', window.location.href);
+  }
+
+  hideSubtitles() {
+    if (this.currentMode === 'custom' && this.customOverlay) {
+      this.customOverlay.style.display = 'none';
+      this.customOverlay.style.visibility = 'hidden';
+    } else if (this.currentMode === 'track' && this.trackElement) {
+      this.trackElement.track.mode = 'hidden';
+    }
+    this.isSubtitleActive = false;
+    console.log('[Subtitle Injector] Subtitles hidden');
+  }
+
+  showSubtitles() {
+    if (this.currentMode === 'custom' && this.customOverlay) {
+      this.customOverlay.style.display = 'block';
+      this.customOverlay.style.visibility = 'visible';
+    } else if (this.currentMode === 'track' && this.trackElement) {
+      this.trackElement.track.mode = 'showing';
+    }
+    this.isSubtitleActive = true;
+    console.log('[Subtitle Injector] Subtitles shown');
+  }
+
+  removeSubtitles() {
+    // Remove overlay
+    if (this.customOverlay) {
+      this.customOverlay.remove();
+      this.customOverlay = null;
+    }
+
+    // Remove track
+    if (this.trackElement) {
+      this.trackElement.remove();
+      this.trackElement = null;
+    }
+
+    // Remove settings icon
+    if (this.settingsIcon) {
+      this.settingsIcon.remove();
+      this.settingsIcon = null;
+    }
+
+    // Clear data
+    this.subtitleData = null;
+    this.isSubtitleActive = false;
+    this.currentMode = null;
+
+    console.log('[Subtitle Injector] All subtitles removed');
+  }
+
   getVideoElement() {
     return this.videoElement;
   }
 
   hasVideo() {
     return !!this.videoElement;
+  }
+
+  isActive() {
+    return this.isSubtitleActive;
+  }
+
+  getMode() {
+    return this.currentMode;
   }
 }
 
@@ -317,6 +432,8 @@ let parser = null;
 let injector = null;
 let currentFile = null;
 let currentFileContent = null;
+let isSubtitleActive = false; // Track subtitle state globally
+let subtitleMode = null; // Track current mode
 
 // =============================================================================
 // MESSAGE LISTENER
@@ -325,15 +442,76 @@ let currentFileContent = null;
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   // Only handle modal toggle in top frame
   if (request.action === 'toggleModal' && isTopFrame) {
+    console.log('[Subtitle Injector] Received toggleModal in top frame');
     toggleModal();
+    sendResponse({ success: true });
+    return true;
   }
 
   // Handle subtitle injection request in all frames
   if (request.action === 'injectSubtitles') {
     handleIframeInjection(request.vttContent, request.mode, request.parsedSubtitles)
-      .then(result => sendResponse(result))
+      .then(result => {
+        // If successful in iframe, notify top frame
+        if (result.success && !isTopFrame) {
+          chrome.runtime.sendMessage({
+            action: 'subtitleActivated',
+            mode: result.mode
+          });
+        }
+        sendResponse(result);
+      })
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true; // Keep channel open for async response
+  }
+
+  // Handle subtitle activation notification in top frame
+  if (request.action === 'subtitleActivated' && isTopFrame) {
+    console.log('[Subtitle Injector] Subtitle activated notification received');
+    isSubtitleActive = true;
+    subtitleMode = request.mode || 'custom';
+    sendResponse({ success: true });
+    return true;
+  }
+
+  // Handle subtitle controls actions from top frame to iframe
+  if (request.action === 'hideSubtitles' && !isTopFrame) {
+    console.log('[Subtitle Injector] Hide request received in iframe');
+    if (injector && injector.isActive()) {
+      injector.hideSubtitles();
+      console.log('[Subtitle Injector] Subtitles hidden in iframe');
+      sendResponse({ success: true });
+    } else {
+      console.log('[Subtitle Injector] No active injector in iframe');
+      sendResponse({ success: false });
+    }
+    return true;
+  }
+
+  if (request.action === 'showSubtitles' && !isTopFrame) {
+    console.log('[Subtitle Injector] Show request received in iframe');
+    if (injector) {
+      injector.showSubtitles();
+      console.log('[Subtitle Injector] Subtitles shown in iframe');
+      sendResponse({ success: true });
+    } else {
+      console.log('[Subtitle Injector] No injector in iframe');
+      sendResponse({ success: false });
+    }
+    return true;
+  }
+
+  if (request.action === 'removeSubtitles' && !isTopFrame) {
+    console.log('[Subtitle Injector] Remove request received in iframe');
+    if (injector) {
+      injector.removeSubtitles();
+      console.log('[Subtitle Injector] Subtitles removed in iframe');
+      sendResponse({ success: true });
+    } else {
+      console.log('[Subtitle Injector] No injector in iframe');
+      sendResponse({ success: false });
+    }
+    return true;
   }
 });
 
@@ -385,7 +563,14 @@ function toggleModal() {
   } else {
     const modal = document.getElementById('subtitle-injector-modal');
     if (modal) {
-      modal.style.display = modal.style.display === 'none' ? 'flex' : 'none';
+      const isHidden = modal.style.display === 'none';
+      modal.style.display = isHidden ? 'flex' : 'none';
+
+      // Update subtitle controls UI when opening modal
+      if (isHidden) {
+        console.log('[Subtitle Injector] Modal opening, updating UI');
+        updateSubtitleControlsUI();
+      }
     }
   }
 }
@@ -449,24 +634,19 @@ function injectModal() {
             </div>
 
             <div class="injection-mode" id="injectionMode" style="display: none;">
-              <h4>Select Injection Mode</h4>
-              <div class="mode-options">
-                <label class="radio-option">
-                  <input type="radio" name="mode" value="track" checked>
-                  <div class="option-content">
-                    <strong>Track-based Injection</strong>
-                    <small>Recommended - Uses native video track</small>
-                  </div>
-                </label>
-                <label class="radio-option">
-                  <input type="radio" name="mode" value="custom">
-                  <div class="option-content">
-                    <strong>Custom Overlay</strong>
-                    <small>Advanced - Custom styled overlay</small>
-                  </div>
-                </label>
-              </div>
+              <h4>Ready to Inject</h4>
+              <p class="injection-desc">Subtitles will be displayed as custom overlay on video</p>
               <button class="inject-btn" id="injectBtn">Inject Subtitles</button>
+            </div>
+
+            <div class="subtitle-controls" id="subtitleControls" style="display: none;">
+              <h4>Active Subtitles</h4>
+              <div class="subtitle-info">
+                <p><strong>File:</strong> <span id="activeFileName">-</span></p>
+                <p><strong>Mode:</strong> <span id="activeMode">-</span></p>
+                <p><strong>Status:</strong> <span style="color: #2ecc71;">Active ✓</span></p>
+              </div>
+              <p class="subtitle-note">Subtitles are currently active on the video.</p>
             </div>
 
             <div class="status-message" id="statusMessage"></div>
@@ -596,6 +776,12 @@ function initializeModal() {
   });
 
   console.log('[Subtitle Injector] Modal initialized successfully');
+
+  // Update UI if subtitles are already active
+  if (isSubtitleActive) {
+    console.log('[Subtitle Injector] Subtitles already active, updating UI');
+    updateSubtitleControlsUI();
+  }
 }
 
 // =============================================================================
@@ -669,19 +855,14 @@ async function handleSubtitleInjection() {
   console.log('[Subtitle Injector] Starting injection...');
 
   try {
-    const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+    // Always use custom overlay mode
+    const selectedMode = 'custom';
 
     let vttContent = currentFileContent;
     let parsedSubtitles = parser.getParsedData();
 
-    // Convert SRT to VTT if needed (for track mode)
-    if (parser.getFileType() === 'srt' && selectedMode === 'track') {
-      showStatus('Converting SRT to VTT format...', 'info');
-      vttContent = parser.convertSRTtoVTT(currentFileContent);
-    }
-
     showStatus('Detecting video and injecting subtitles...', 'info');
-    console.log('[Subtitle Injector] Selected mode:', selectedMode);
+    console.log('[Subtitle Injector] Using Custom Overlay mode');
 
     // Broadcast to all frames via background script
     chrome.runtime.sendMessage(
@@ -697,8 +878,16 @@ async function handleSubtitleInjection() {
           showStatus('Error broadcasting to frames', 'error');
         } else if (response && response.success) {
           console.log('[Subtitle Injector] Broadcast to', response.frameCount, 'frames');
-          const modeText = selectedMode === 'custom' ? 'Custom Overlay' : 'Track-based';
-          showStatus(`Subtitles sent (${modeText} mode). Check video!`, 'success');
+          showStatus('Subtitles injected successfully! Check video!', 'success');
+
+          // Set subtitle active state
+          isSubtitleActive = true;
+          subtitleMode = selectedMode;
+
+          // Update UI to show controls
+          setTimeout(() => {
+            updateSubtitleControlsUI();
+          }, 500);
 
           setTimeout(() => {
             const modal = document.getElementById('subtitle-injector-modal');
@@ -719,4 +908,34 @@ function showStatus(message, type) {
   statusMessage.textContent = message;
   statusMessage.className = 'status-message ' + type;
   console.log(`[Subtitle Injector] ${type.toUpperCase()}: ${message}`);
+}
+
+function updateSubtitleControlsUI() {
+  const injectionMode = document.getElementById('injectionMode');
+  const subtitleControls = document.getElementById('subtitleControls');
+
+  console.log('[Subtitle Injector] Updating UI - isSubtitleActive:', isSubtitleActive, 'currentFile:', currentFile?.name);
+
+  if (isSubtitleActive) {
+    // Show controls, hide injection mode
+    injectionMode.style.display = 'none';
+    subtitleControls.style.display = 'block';
+
+    // Update info
+    document.getElementById('activeFileName').textContent = currentFile?.name || '-';
+    document.getElementById('activeMode').textContent = 'Custom Overlay';
+
+    // Update toggle button text
+    const toggleBtnText = document.getElementById('toggleBtnText');
+    toggleBtnText.textContent = isSubtitleActive ? 'Hide Subtitles' : 'Show Subtitles';
+  } else {
+    // Show injection mode if file is loaded
+    if (currentFile && currentFileContent) {
+      injectionMode.style.display = 'block';
+      subtitleControls.style.display = 'none';
+    } else {
+      injectionMode.style.display = 'none';
+      subtitleControls.style.display = 'none';
+    }
+  }
 }
