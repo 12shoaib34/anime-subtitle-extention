@@ -322,8 +322,8 @@ class SubtitleInjector {
     icon.innerHTML = '⚙️';
     icon.title = 'Subtitle Settings';
 
-    // Add click handler
-    icon.addEventListener('click', () => {
+    // Add click handler (with touch support for mobile)
+    const handleIconClick = () => {
       console.log('[Subtitle Injector] Settings icon clicked');
       console.log('[Subtitle Injector] Is top frame?', window === window.top);
 
@@ -341,6 +341,12 @@ class SubtitleInjector {
           }
         });
       }
+    };
+
+    icon.addEventListener('click', handleIconClick);
+    icon.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      handleIconClick();
     });
 
     // Insert into video parent
@@ -696,7 +702,7 @@ function initializeModal() {
   // Create file input outside modal (important for Chrome extension compatibility)
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
-  fileInput.accept = '.srt,.vtt';
+  fileInput.accept = '.srt,.vtt,text/plain,text/vtt';
   fileInput.style.display = 'none';
   fileInput.id = 'subtitle-file-input-external';
   document.body.appendChild(fileInput);
@@ -924,10 +930,6 @@ function updateSubtitleControlsUI() {
     // Update info
     document.getElementById('activeFileName').textContent = currentFile?.name || '-';
     document.getElementById('activeMode').textContent = 'Custom Overlay';
-
-    // Update toggle button text
-    const toggleBtnText = document.getElementById('toggleBtnText');
-    toggleBtnText.textContent = isSubtitleActive ? 'Hide Subtitles' : 'Show Subtitles';
   } else {
     // Show injection mode if file is loaded
     if (currentFile && currentFileContent) {

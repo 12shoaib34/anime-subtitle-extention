@@ -190,6 +190,11 @@
   background: #3a8eef;
 }
 
+.upload-btn:active {
+  background: #2a7edf;
+  transform: scale(0.98);
+}
+
 .file-name {
   margin: 15px 0 0 0;
   color: #999;
@@ -278,6 +283,11 @@
 
 .inject-btn:hover {
   background: #27ae60;
+}
+
+.inject-btn:active {
+  background: #229954;
+  transform: scale(0.98);
 }
 
 /* Status Messages */
@@ -388,6 +398,11 @@
   background: rgba(0, 0, 0, 0.9);
   border-color: rgba(255, 255, 255, 0.4);
   transform: rotate(45deg);
+}
+
+.subtitle-settings-icon:active {
+  background: rgba(0, 0, 0, 1);
+  transform: rotate(45deg) scale(0.95);
 }
 
 /* Subtitle Controls Section */

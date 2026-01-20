@@ -11,10 +11,12 @@
   "host_permissions": [
     "https://*.9anime.to/*",
     "https://*.aniwatch.to/*",
-    "https://*.hianime.to/*"
+    "https://*.hianime.to/*",
+    "<all_urls>"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
