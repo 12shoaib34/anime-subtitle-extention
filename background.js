@@ -89,7 +89,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             vttContent: request.vttContent,
             mode: request.mode,
             parsedSubtitles: request.parsedSubtitles,
-            fontSize: request.fontSize || 24
+            fontSize: request.fontSize || 18
           },
           { frameId: frame.frameId },
           (response) => {

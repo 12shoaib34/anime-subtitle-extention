@@ -215,7 +215,7 @@ class SubtitleInjector {
     return true;
   }
 
-  injectCustomOverlay(parsedSubtitles, fontSize = 24) {
+  injectCustomOverlay(parsedSubtitles, fontSize = 18) {
     if (!this.videoElement) {
       throw new Error('No video element detected');
     }
@@ -464,7 +464,7 @@ let currentFile = null;
 let currentFileContent = null;
 let isSubtitleActive = false; // Track subtitle state globally
 let subtitleMode = null; // Track current mode
-let currentFontSize = 24; // Default font size in pixels
+let currentFontSize = 18; // Default font size in pixels
 
 // =============================================================================
 // MESSAGE LISTENER
@@ -481,7 +481,7 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
 
   // Handle subtitle injection request in all frames
   if (request.action === 'injectSubtitles') {
-    handleIframeInjection(request.vttContent, request.mode, request.parsedSubtitles, request.fontSize || 24)
+    handleIframeInjection(request.vttContent, request.mode, request.parsedSubtitles, request.fontSize || 18)
       .then(result => {
         // If successful in iframe, notify top frame
         if (result.success && !isTopFrame) {
@@ -567,7 +567,7 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
 // IFRAME INJECTION HANDLER
 // =============================================================================
 
-async function handleIframeInjection(vttContent, mode = 'track', parsedSubtitles = null, fontSize = 24) {
+async function handleIframeInjection(vttContent, mode = 'track', parsedSubtitles = null, fontSize = 18) {
   // Initialize injector if not already done
   if (!injector) {
     injector = new SubtitleInjector();
@@ -657,16 +657,6 @@ function injectModal() {
               <span class="menu-icon">🔤</span>
               <span>Fonts</span>
             </li>
-            <li class="menu-item disabled" data-section="settings">
-              <span class="menu-icon">⚙️</span>
-              <span>Settings</span>
-              <span class="badge">Soon</span>
-            </li>
-            <li class="menu-item disabled" data-section="platforms">
-              <span class="menu-icon">🎬</span>
-              <span>Platforms</span>
-              <span class="badge">Soon</span>
-            </li>
           </ul>
         </div>
 
@@ -709,13 +699,13 @@ function injectModal() {
               <div class="font-size-control">
                 <label for="fontSizeInput">Font Size (px)</label>
                 <div class="font-size-input-group">
-                  <input type="number" id="fontSizeInput" min="12" max="72" value="24" step="2">
+                  <input type="number" id="fontSizeInput" min="12" max="72" value="18" step="2">
                   <div class="font-size-buttons">
                     <button class="font-size-btn" id="decreaseFontSize">-</button>
                     <button class="font-size-btn" id="increaseFontSize">+</button>
                   </div>
                 </div>
-                <p class="input-hint">Default: 24px (Range: 12-72px)</p>
+                <p class="input-hint">Default: 18px (Range: 12-72px)</p>
               </div>
 
               <div class="preview-container">
@@ -729,16 +719,6 @@ function injectModal() {
             </div>
 
             <div class="status-message" id="fontStatusMessage"></div>
-          </div>
-
-          <div class="content-section" id="settingsSection">
-            <h3>Settings</h3>
-            <p class="coming-soon">Coming Soon</p>
-          </div>
-
-          <div class="content-section" id="platformsSection">
-            <h3>Platform Selection</h3>
-            <p class="coming-soon">Coming Soon</p>
           </div>
         </div>
       </div>
