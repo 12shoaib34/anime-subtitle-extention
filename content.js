@@ -40,7 +40,7 @@ class SubtitleParser {
       subtitles.push({
         start: this.parseTimestamp(start),
         end: this.parseTimestamp(end),
-        text: text
+        text: this.stripHtmlTags(text)
       });
     }
 
@@ -76,7 +76,7 @@ class SubtitleParser {
       subtitles.push({
         start: this.parseTimestamp(start),
         end: this.parseTimestamp(end),
-        text: text
+        text: this.stripHtmlTags(text)
       });
     }
 
@@ -116,6 +116,12 @@ class SubtitleParser {
 
   getFileType() {
     return this.fileType;
+  }
+
+  stripHtmlTags(text) {
+    // Remove HTML tags like <i>, </i>, <b>, </b>, <u>, </u>, <font>, etc.
+    // Also handle self-closing tags and tags with attributes
+    return text.replace(/<[^>]*>/g, '');
   }
 }
 
@@ -209,7 +215,7 @@ class SubtitleInjector {
     return true;
   }
 
-  injectCustomOverlay(parsedSubtitles) {
+  injectCustomOverlay(parsedSubtitles, fontSize = 24) {
     if (!this.videoElement) {
       throw new Error('No video element detected');
     }
@@ -233,13 +239,16 @@ class SubtitleInjector {
     const overlay = document.createElement('div');
     overlay.id = 'custom-subtitle-overlay';
     overlay.className = 'custom-subtitle-overlay';
+    overlay.style.fontSize = fontSize + 'px';
 
-    // Position overlay relative to video
-    const videoRect = this.videoElement.getBoundingClientRect();
+    // Ensure video parent has relative positioning (only if not already set)
+    const parent = this.videoElement.parentElement;
+    if (window.getComputedStyle(parent).position === 'static') {
+      parent.style.position = 'relative';
+    }
 
-    // Insert overlay after video element
-    this.videoElement.parentElement.style.position = 'relative';
-    this.videoElement.parentElement.appendChild(overlay);
+    // Insert overlay
+    parent.appendChild(overlay);
 
     this.customOverlay = overlay;
     this.isSubtitleActive = true;
@@ -251,7 +260,7 @@ class SubtitleInjector {
     // Start syncing with video
     this.startSubtitleSync();
 
-    console.log('[Subtitle Injector] Custom overlay created and synced');
+    console.log('[Subtitle Injector] Custom overlay created and synced with font size:', fontSize);
     return true;
   }
 
@@ -323,7 +332,11 @@ class SubtitleInjector {
     icon.title = 'Subtitle Settings';
 
     // Add click handler (with touch support for mobile)
-    const handleIconClick = () => {
+    const handleIconClick = (e) => {
+      // Only stop propagation on the icon itself, not in capture phase
+      e.stopPropagation();
+      e.preventDefault();
+
       console.log('[Subtitle Injector] Settings icon clicked');
       console.log('[Subtitle Injector] Is top frame?', window === window.top);
 
@@ -343,11 +356,9 @@ class SubtitleInjector {
       }
     };
 
+    // Use normal event phase (not capture) to avoid blocking video clicks
     icon.addEventListener('click', handleIconClick);
-    icon.addEventListener('touchend', (e) => {
-      e.preventDefault();
-      handleIconClick();
-    });
+    icon.addEventListener('touchend', handleIconClick);
 
     // Insert into video parent
     this.videoElement.parentElement.appendChild(icon);
@@ -420,6 +431,19 @@ class SubtitleInjector {
   getMode() {
     return this.currentMode;
   }
+
+  updateFontSize(fontSize) {
+    if (this.currentMode === 'custom' && this.customOverlay) {
+      this.customOverlay.style.fontSize = fontSize + 'px';
+      console.log('[Subtitle Injector] Font size updated to:', fontSize);
+      return true;
+    } else if (this.currentMode === 'track') {
+      // For track-based, we need to update CSS
+      console.log('[Subtitle Injector] Track mode detected, CSS will be updated globally');
+      return true;
+    }
+    return false;
+  }
 }
 
 // =============================================================================
@@ -440,12 +464,13 @@ let currentFile = null;
 let currentFileContent = null;
 let isSubtitleActive = false; // Track subtitle state globally
 let subtitleMode = null; // Track current mode
+let currentFontSize = 24; // Default font size in pixels
 
 // =============================================================================
 // MESSAGE LISTENER
 // =============================================================================
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
   // Only handle modal toggle in top frame
   if (request.action === 'toggleModal' && isTopFrame) {
     console.log('[Subtitle Injector] Received toggleModal in top frame');
@@ -456,7 +481,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   // Handle subtitle injection request in all frames
   if (request.action === 'injectSubtitles') {
-    handleIframeInjection(request.vttContent, request.mode, request.parsedSubtitles)
+    handleIframeInjection(request.vttContent, request.mode, request.parsedSubtitles, request.fontSize || 24)
       .then(result => {
         // If successful in iframe, notify top frame
         if (result.success && !isTopFrame) {
@@ -519,13 +544,30 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     return true;
   }
+
+  // Handle font size update in all frames
+  if (request.action === 'updateFontSize') {
+    console.log('[Font Settings] Font size update request received:', request.fontSize);
+    currentFontSize = request.fontSize;
+
+    // Update injector if active
+    if (injector && injector.isActive()) {
+      injector.updateFontSize(currentFontSize);
+    }
+
+    // Apply ::cue style for track-based subtitles
+    applyTrackFontSize();
+
+    sendResponse({ success: true });
+    return true;
+  }
 });
 
 // =============================================================================
 // IFRAME INJECTION HANDLER
 // =============================================================================
 
-async function handleIframeInjection(vttContent, mode = 'track', parsedSubtitles = null) {
+async function handleIframeInjection(vttContent, mode = 'track', parsedSubtitles = null, fontSize = 24) {
   // Initialize injector if not already done
   if (!injector) {
     injector = new SubtitleInjector();
@@ -537,17 +579,19 @@ async function handleIframeInjection(vttContent, mode = 'track', parsedSubtitles
 
     if (injector.hasVideo()) {
       console.log('[Subtitle Injector] Video found in this frame, injecting...');
-      console.log('[Subtitle Injector] Mode:', mode);
+      console.log('[Subtitle Injector] Mode:', mode, 'Font size:', fontSize);
 
       if (mode === 'custom') {
         // Use custom overlay mode
         if (!parsedSubtitles) {
           return { success: false, error: 'No parsed subtitle data for custom mode' };
         }
-        injector.injectCustomOverlay(parsedSubtitles);
+        injector.injectCustomOverlay(parsedSubtitles, fontSize);
       } else {
         // Use track-based mode (default)
         injector.injectTrackBasedSubtitles(vttContent);
+        // Apply ::cue font size for track-based
+        applyTrackFontSize();
       }
 
       return { success: true, frame: window.location.href, mode: mode };
@@ -609,10 +653,9 @@ function injectModal() {
               <span class="menu-icon">📁</span>
               <span>Upload Subtitles</span>
             </li>
-            <li class="menu-item disabled" data-section="fonts">
+            <li class="menu-item" data-section="fonts">
               <span class="menu-icon">🔤</span>
               <span>Fonts</span>
-              <span class="badge">Soon</span>
             </li>
             <li class="menu-item disabled" data-section="settings">
               <span class="menu-icon">⚙️</span>
@@ -660,7 +703,32 @@ function injectModal() {
 
           <div class="content-section" id="fontsSection">
             <h3>Font Settings</h3>
-            <p class="coming-soon">Coming Soon</p>
+            <p class="section-description">Customize subtitle font size</p>
+
+            <div class="font-controls">
+              <div class="font-size-control">
+                <label for="fontSizeInput">Font Size (px)</label>
+                <div class="font-size-input-group">
+                  <input type="number" id="fontSizeInput" min="12" max="72" value="24" step="2">
+                  <div class="font-size-buttons">
+                    <button class="font-size-btn" id="decreaseFontSize">-</button>
+                    <button class="font-size-btn" id="increaseFontSize">+</button>
+                  </div>
+                </div>
+                <p class="input-hint">Default: 24px (Range: 12-72px)</p>
+              </div>
+
+              <div class="preview-container">
+                <h4>Preview</h4>
+                <div class="subtitle-preview" id="subtitlePreview">
+                  <p id="previewText">Roman Urdu Subtitle Preview</p>
+                </div>
+              </div>
+
+              <button class="apply-font-btn" id="applyFontSize">Apply Font Size</button>
+            </div>
+
+            <div class="status-message" id="fontStatusMessage"></div>
           </div>
 
           <div class="content-section" id="settingsSection">
@@ -781,6 +849,49 @@ function initializeModal() {
     });
   });
 
+  // Font size controls
+  const fontSizeInput = document.getElementById('fontSizeInput');
+  const decreaseFontBtn = document.getElementById('decreaseFontSize');
+  const increaseFontBtn = document.getElementById('increaseFontSize');
+  const applyFontBtn = document.getElementById('applyFontSize');
+  const previewText = document.getElementById('previewText');
+
+  // Load saved font size from localStorage
+  loadFontSize();
+  updatePreview();
+
+  // Font size input change
+  fontSizeInput?.addEventListener('input', (e) => {
+    const size = parseInt(e.target.value);
+    if (size >= 12 && size <= 72) {
+      currentFontSize = size;
+      updatePreview();
+    }
+  });
+
+  // Decrease font size button
+  decreaseFontBtn?.addEventListener('click', () => {
+    const currentValue = parseInt(fontSizeInput.value);
+    const newValue = Math.max(12, currentValue - 2);
+    fontSizeInput.value = newValue;
+    currentFontSize = newValue;
+    updatePreview();
+  });
+
+  // Increase font size button
+  increaseFontBtn?.addEventListener('click', () => {
+    const currentValue = parseInt(fontSizeInput.value);
+    const newValue = Math.min(72, currentValue + 2);
+    fontSizeInput.value = newValue;
+    currentFontSize = newValue;
+    updatePreview();
+  });
+
+  // Apply font size button
+  applyFontBtn?.addEventListener('click', () => {
+    applyFontSize();
+  });
+
   console.log('[Subtitle Injector] Modal initialized successfully');
 
   // Update UI if subtitles are already active
@@ -876,7 +987,8 @@ async function handleSubtitleInjection() {
         action: 'broadcastToAllFrames',
         vttContent: vttContent,
         mode: selectedMode,
-        parsedSubtitles: parsedSubtitles
+        parsedSubtitles: parsedSubtitles,
+        fontSize: currentFontSize
       },
       (response) => {
         if (chrome.runtime.lastError) {
@@ -940,4 +1052,104 @@ function updateSubtitleControlsUI() {
       subtitleControls.style.display = 'none';
     }
   }
+}
+
+// =============================================================================
+// FONT SIZE FUNCTIONS
+// =============================================================================
+
+function loadFontSize() {
+  try {
+    const savedSize = localStorage.getItem('subtitle-font-size');
+    if (savedSize) {
+      currentFontSize = parseInt(savedSize);
+      const fontSizeInput = document.getElementById('fontSizeInput');
+      if (fontSizeInput) {
+        fontSizeInput.value = currentFontSize;
+      }
+      console.log('[Font Settings] Loaded font size from storage:', currentFontSize);
+    }
+  } catch (error) {
+    console.error('[Font Settings] Error loading font size:', error);
+  }
+}
+
+function saveFontSize() {
+  try {
+    localStorage.setItem('subtitle-font-size', currentFontSize.toString());
+    console.log('[Font Settings] Saved font size to storage:', currentFontSize);
+  } catch (error) {
+    console.error('[Font Settings] Error saving font size:', error);
+  }
+}
+
+function updatePreview() {
+  const previewText = document.getElementById('previewText');
+  if (previewText) {
+    previewText.style.fontSize = currentFontSize + 'px';
+  }
+}
+
+function applyFontSize() {
+  console.log('[Font Settings] Applying font size:', currentFontSize);
+
+  // Save to localStorage
+  saveFontSize();
+
+  // Apply to custom overlay if active
+  const customOverlay = document.getElementById('custom-subtitle-overlay');
+  if (customOverlay) {
+    customOverlay.style.fontSize = currentFontSize + 'px';
+    console.log('[Font Settings] Applied to custom overlay');
+  }
+
+  // Apply to track-based subtitles using CSS
+  applyTrackFontSize();
+
+  // Broadcast to all frames to update their subtitles
+  chrome.runtime.sendMessage({
+    action: 'applyFontSizeToFrames',
+    fontSize: currentFontSize
+  }, (response) => {
+    if (chrome.runtime.lastError) {
+      console.error('[Font Settings] Broadcast error:', chrome.runtime.lastError);
+    } else {
+      console.log('[Font Settings] Font size applied to all frames');
+    }
+  });
+
+  showFontStatus('Font size applied successfully!', 'success');
+}
+
+function applyTrackFontSize() {
+  // Remove existing style if present
+  let styleElement = document.getElementById('subtitle-font-style');
+  if (styleElement) {
+    styleElement.remove();
+  }
+
+  // Create new style element for ::cue selector
+  styleElement = document.createElement('style');
+  styleElement.id = 'subtitle-font-style';
+  styleElement.textContent = `
+    video::cue {
+      font-size: ${currentFontSize}px !important;
+    }
+  `;
+  document.head.appendChild(styleElement);
+  console.log('[Font Settings] Applied ::cue style for track-based subtitles');
+}
+
+function showFontStatus(message, type) {
+  const statusMessage = document.getElementById('fontStatusMessage');
+  if (statusMessage) {
+    statusMessage.textContent = message;
+    statusMessage.className = 'status-message ' + type;
+
+    // Auto-hide after 3 seconds
+    setTimeout(() => {
+      statusMessage.className = 'status-message';
+    }, 3000);
+  }
+  console.log(`[Font Settings] ${type.toUpperCase()}: ${message}`);
 }

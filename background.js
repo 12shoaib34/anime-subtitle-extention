@@ -88,7 +88,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             action: 'injectSubtitles',
             vttContent: request.vttContent,
             mode: request.mode,
-            parsedSubtitles: request.parsedSubtitles
+            parsedSubtitles: request.parsedSubtitles,
+            fontSize: request.fontSize || 24
           },
           { frameId: frame.frameId },
           (response) => {
@@ -106,6 +107,42 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     });
 
     return true; // Keep channel open for async response
+  }
+
+  // Broadcast font size update to all frames
+  if (request.action === 'applyFontSizeToFrames') {
+    const tabId = sender.tab.id;
+    const fontSize = request.fontSize;
+
+    console.log('[Background] Broadcasting font size update:', fontSize);
+
+    chrome.webNavigation.getAllFrames({ tabId: tabId }, (frames) => {
+      if (chrome.runtime.lastError) {
+        console.error('[Background] Error getting frames:', chrome.runtime.lastError);
+        sendResponse({ success: false });
+        return;
+      }
+
+      frames.forEach(frame => {
+        chrome.tabs.sendMessage(
+          tabId,
+          {
+            action: 'updateFontSize',
+            fontSize: fontSize
+          },
+          { frameId: frame.frameId },
+          (response) => {
+            if (!chrome.runtime.lastError && response && response.success) {
+              console.log('[Background] Font size updated in frame:', frame.frameId);
+            }
+          }
+        );
+      });
+
+      sendResponse({ success: true, frameCount: frames.length });
+    });
+
+    return true;
   }
 });
 

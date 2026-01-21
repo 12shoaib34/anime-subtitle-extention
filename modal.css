@@ -328,6 +328,145 @@
   padding: 60px 20px;
 }
 
+/* Font Controls */
+.font-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.font-size-control label {
+  display: block;
+  margin-bottom: 12px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.font-size-input-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.font-size-input-group input[type="number"] {
+  flex: 1;
+  background: #242424;
+  border: 2px solid #444;
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  max-width: 120px;
+  transition: border-color 0.2s;
+}
+
+.font-size-input-group input[type="number"]:focus {
+  outline: none;
+  border-color: #4a9eff;
+}
+
+.font-size-input-group input[type="number"]::-webkit-inner-spin-button,
+.font-size-input-group input[type="number"]::-webkit-outer-spin-button {
+  opacity: 1;
+  height: 30px;
+}
+
+.font-size-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.font-size-btn {
+  width: 44px;
+  height: 44px;
+  background: #242424;
+  border: 2px solid #444;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.font-size-btn:hover {
+  background: #2a2a2a;
+  border-color: #4a9eff;
+}
+
+.font-size-btn:active {
+  transform: scale(0.95);
+  background: #333;
+}
+
+.input-hint {
+  margin: 10px 0 0 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.preview-container {
+  background: #242424;
+  border-radius: 8px;
+  padding: 25px;
+}
+
+.preview-container h4 {
+  margin: 0 0 15px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.subtitle-preview {
+  background: #1a1a1a;
+  border-radius: 6px;
+  padding: 30px 20px;
+  text-align: center;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.subtitle-preview p {
+  margin: 0;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 600;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9);
+  line-height: 1.4;
+  transition: font-size 0.2s ease;
+}
+
+.apply-font-btn {
+  width: 100%;
+  background: #4a9eff;
+  color: #fff;
+  border: none;
+  padding: 14px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.apply-font-btn:hover {
+  background: #3a8eef;
+}
+
+.apply-font-btn:active {
+  background: #2a7edf;
+  transform: scale(0.98);
+}
+
 /* Scrollbar Styling */
 .content-area::-webkit-scrollbar {
   width: 8px;
@@ -353,8 +492,8 @@
   left: 50%;
   transform: translateX(-50%);
   max-width: 90%;
-  padding: 10px 20px;
-  background: rgba(0, 0, 0, 0.5);
+  padding: 2px;
+  background: rgba(0, 0, 0, 0.3);
   color: #ffffff;
   font-size: 24px;
   font-weight: 600;
@@ -392,6 +531,9 @@
   transition: all 0.3s ease;
   border: 2px solid rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(4px);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .subtitle-settings-icon:hover {
@@ -635,7 +777,7 @@
 
   .custom-subtitle-overlay {
     font-size: 18px;
-    padding: 8px 16px;
+    padding: 2px;
     bottom: 40px;
     max-width: 95%;
   }
@@ -678,6 +820,29 @@
     font-size: 13px;
     padding: 10px;
     margin-top: 12px;
+  }
+
+  /* Font Controls Mobile */
+  .font-size-input-group {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .font-size-input-group input[type="number"] {
+    max-width: 100%;
+  }
+
+  .font-size-buttons {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .preview-container {
+    padding: 20px 15px;
+  }
+
+  .subtitle-preview {
+    padding: 25px 15px;
   }
 }
 
@@ -731,7 +896,7 @@
 
   .custom-subtitle-overlay {
     font-size: 16px;
-    padding: 6px 12px;
+    padding: 2px;
     bottom: 30px;
   }
 
@@ -760,5 +925,20 @@
     font-size: 12px;
     padding: 8px;
     margin-top: 10px;
+  }
+
+  /* Font Controls Extra Small Mobile */
+  .font-size-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .preview-container {
+    padding: 15px 10px;
+  }
+
+  .subtitle-preview {
+    padding: 20px 12px;
   }
 }
